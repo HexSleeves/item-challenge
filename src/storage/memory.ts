@@ -6,12 +6,49 @@
  */
 
 import { randomUUID } from 'crypto';
-import { ExamItem, CreateItemRequest, UpdateItemRequest, ListItemsQuery } from '../types/item.js';
+import {
+  ExamItem,
+  CreateItemRequest,
+  UpdateItemRequest,
+  ListItemsQuery,
+  ItemAuditAction,
+  ItemAuditEvent,
+} from '../types/item.js';
 import { ItemStorage } from './interface.js';
+
+function changedFields(data: UpdateItemRequest): string[] {
+  return [
+    ...(data.subject !== undefined ? ['subject'] : []),
+    ...(data.itemType !== undefined ? ['itemType'] : []),
+    ...(data.difficulty !== undefined ? ['difficulty'] : []),
+    ...(data.content ? Object.keys(data.content).map((key) => `content.${key}`) : []),
+    ...(data.metadata ? Object.keys(data.metadata).map((key) => `metadata.${key}`) : []),
+    ...(data.securityLevel !== undefined ? ['securityLevel'] : []),
+  ];
+}
 
 export class MemoryStorage implements ItemStorage {
   private items: Map<string, ExamItem> = new Map();
   private versions: Map<string, ExamItem[]> = new Map();
+  private audits: Map<string, ItemAuditEvent[]> = new Map();
+
+  private recordAudit(
+    item: ExamItem,
+    action: ItemAuditAction,
+    changes: string[],
+    timestamp = Date.now(),
+  ): void {
+    const history = this.audits.get(item.id) || [];
+    history.push({
+      action,
+      changes,
+      timestamp,
+      itemId: item.id,
+      actor: item.metadata.author,
+      version: item.metadata.version,
+    });
+    this.audits.set(item.id, history);
+  }
 
   async createItem(data: CreateItemRequest): Promise<ExamItem> {
     const now = Date.now();
@@ -28,6 +65,7 @@ export class MemoryStorage implements ItemStorage {
 
     this.items.set(item.id, item);
     this.versions.set(item.id, [{ ...item }]);
+    this.recordAudit(item, 'CREATE_ITEM', ['item'], now);
 
     return item;
   }
@@ -53,6 +91,7 @@ export class MemoryStorage implements ItemStorage {
     };
 
     this.items.set(id, updated);
+    this.recordAudit(updated, 'UPDATE_ITEM', changedFields(data), updated.metadata.lastModified);
 
     // Save version history
     const history = this.versions.get(id) || [];
@@ -100,6 +139,7 @@ export class MemoryStorage implements ItemStorage {
     };
 
     this.items.set(id, newVersion);
+    this.recordAudit(newVersion, 'CREATE_VERSION', ['metadata.version'], newVersion.metadata.lastModified);
 
     const history = this.versions.get(id) || [];
     history.push({ ...newVersion });
@@ -108,7 +148,7 @@ export class MemoryStorage implements ItemStorage {
     return newVersion;
   }
 
-  async getAuditTrail(id: string): Promise<ExamItem[]> {
-    return this.versions.get(id) || [];
+  async getAuditTrail(id: string): Promise<ItemAuditEvent[]> {
+    return this.audits.get(id) || [];
   }
 }

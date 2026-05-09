@@ -106,6 +106,25 @@ pnpm install
 pnpm dev
 ```
 
+Implemented scope:
+
+- `POST /api/items`
+- `GET /api/items/:id`
+- `PUT /api/items/:id`
+- `GET /api/items`
+- `POST /api/items/:id/versions`
+- `GET /api/items/:id/audit`
+
+Validation:
+
+```bash
+pnpm test
+pnpm build
+cd terraform
+terraform init -backend=false
+terraform validate
+```
+
 ## What We're Evaluating
 
 - **Code Quality:** Clean, readable, maintainable code

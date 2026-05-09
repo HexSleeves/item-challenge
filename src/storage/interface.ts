@@ -5,7 +5,13 @@
  * Implement this interface for different storage backends (in-memory, DynamoDB, etc.)
  */
 
-import { ExamItem, CreateItemRequest, UpdateItemRequest, ListItemsQuery } from '../types/item.js';
+import {
+  ExamItem,
+  CreateItemRequest,
+  UpdateItemRequest,
+  ListItemsQuery,
+  ItemAuditEvent,
+} from '../types/item.js';
 
 export interface ItemStorage {
   createItem(data: CreateItemRequest): Promise<ExamItem>;
@@ -13,5 +19,5 @@ export interface ItemStorage {
   updateItem(id: string, data: UpdateItemRequest): Promise<ExamItem | null>;
   listItems(query: ListItemsQuery): Promise<{ items: ExamItem[]; total: number }>;
   createVersion(id: string): Promise<ExamItem | null>;
-  getAuditTrail(id: string): Promise<ExamItem[]>;
+  getAuditTrail(id: string): Promise<ItemAuditEvent[]>;
 }

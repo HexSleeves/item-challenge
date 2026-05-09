@@ -57,3 +57,17 @@ export interface ListItemsQuery {
   subject?: string;
   status?: string;
 }
+
+export type ItemAuditAction =
+  | "CREATE_ITEM"
+  | "UPDATE_ITEM"
+  | "CREATE_VERSION";
+
+export interface ItemAuditEvent {
+  itemId: string;
+  timestamp: number;
+  action: ItemAuditAction;
+  actor: string;
+  changes: string[];
+  version?: number;
+}

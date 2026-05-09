@@ -11,6 +11,10 @@ dist/
 cdk.out/
 .cdk.staging/
 
+# Terraform
+.terraform/
+terraform/.build/
+
 # Environment
 .env
 .env.local
