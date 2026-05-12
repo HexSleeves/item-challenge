@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ExamItem } from "../types/item.js";
+import { resolveDynamoDBTableNames } from "../storage/dynamodb.js";
 import {
   fromItemRecord,
   toMetadataRecord,
@@ -30,6 +31,30 @@ const item: ExamItem = {
 };
 
 describe("DynamoDB item records", () => {
+  it("uses Terraform-provided DynamoDB table environment names", () => {
+    expect(
+      resolveDynamoDBTableNames({
+        DYNAMODB_TABLE_NAME: "items-from-terraform",
+        DYNAMODB_AUDIT_TABLE_NAME: "audit-from-terraform",
+      }),
+    ).toEqual({
+      tableName: "items-from-terraform",
+      auditTableName: "audit-from-terraform",
+    });
+  });
+
+  it("falls back to shorter local table environment names", () => {
+    expect(
+      resolveDynamoDBTableNames({
+        TABLE_NAME: "local-items",
+        AUDIT_TABLE_NAME: "local-audit",
+      }),
+    ).toEqual({
+      tableName: "local-items",
+      auditTableName: "local-audit",
+    });
+  });
+
   it("builds metadata records with itemKey/recordKey and index keys", () => {
     const record = toMetadataRecord(item);
 

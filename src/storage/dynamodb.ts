@@ -6,7 +6,7 @@
  * To use this:
  * 1. Set environment variable: USE_DYNAMODB=true
  * 2. Configure AWS credentials (or use DynamoDB Local)
- * 3. Set DYNAMODB_TABLE_NAME (or use default "ExamItems")
+ * 3. Set DYNAMODB_TABLE_NAME and DYNAMODB_AUDIT_TABLE_NAME (or use defaults)
  *
  * For DynamoDB Local:
  * - Download from: https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.html
@@ -58,6 +58,14 @@ type TransactItem = NonNullable<
   TransactWriteCommandInput["TransactItems"]
 >[number];
 type PutItem = NonNullable<TransactItem["Put"]>;
+
+export const resolveDynamoDBTableNames = (env: NodeJS.ProcessEnv) => ({
+  tableName: env.DYNAMODB_TABLE_NAME || env.TABLE_NAME || DEFAULT_TABLE_NAME,
+  auditTableName:
+    env.DYNAMODB_AUDIT_TABLE_NAME ||
+    env.AUDIT_TABLE_NAME ||
+    DEFAULT_AUDIT_TABLE_NAME,
+});
 
 const putMetadataRecord = (
   tableName: string,
@@ -112,11 +120,11 @@ export class DynamoDBStorage implements ItemStorage {
       }),
     });
 
-    const { TABLE_NAME, AUDIT_TABLE_NAME } = process.env;
+    const { tableName, auditTableName } = resolveDynamoDBTableNames(process.env);
 
     this.client = DynamoDBDocumentClient.from(dynamoClient);
-    this.tableName = TABLE_NAME || DEFAULT_TABLE_NAME;
-    this.auditTableName = AUDIT_TABLE_NAME || DEFAULT_AUDIT_TABLE_NAME;
+    this.tableName = tableName;
+    this.auditTableName = auditTableName;
   }
 
 
